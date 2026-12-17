@@ -7,7 +7,7 @@ Logo credits to @AveryDoesMagic
 # Actinium
 
 > [!CAUTION]
-> **⚠️ Actinium is currently in development.**
+> ⚠️ Actinium is currently in development.
 
 [![Release](https://img.shields.io/github/v/release/actinium-studios/Actinium?include_prereleases)](https://github.com/actinium-studios/Actinium/releases)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-blue.svg)](https://opensource.org/licenses/MPL-2.0)
