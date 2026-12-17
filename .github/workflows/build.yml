@@ -68,6 +68,8 @@ jobs:
   macos-app:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '--ciSkip')
     runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -136,7 +138,7 @@ jobs:
 
   linux-tarball:
     if: github.event_name == 'workflow_dispatch' || !contains(github.event.head_commit.message, '--ciSkip')
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -167,6 +169,19 @@ jobs:
 
       - name: Build release
         run: cargo build --release
+
+      - name: Verify glibc compatibility
+        run: |
+          required_glibc=$(readelf --version-info target/release/${{ env.APP_NAME }} | grep -oE 'GLIBC_[0-9]+(\.[0-9]+)+' | sort -V | tail -n 1 | sed 's/GLIBC_//')
+          if [ -z "$required_glibc" ]; then
+            echo "Could not determine the binary's glibc requirement."
+            exit 1
+          fi
+          if dpkg --compare-versions "$required_glibc" gt 2.39; then
+            echo "Binary requires glibc $required_glibc, newer than the 2.39 minimum."
+            exit 1
+          fi
+          echo "Binary's highest glibc requirement: $required_glibc (minimum supported: 2.39)"
 
       - name: Package tarball
         run: |

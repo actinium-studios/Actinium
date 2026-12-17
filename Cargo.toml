@@ -1,0 +1,35 @@
+[package]
+name = "Actinium"
+version = "0.1.0"
+edition = "2024"
+description = "Actinium is a game engine written in Rust, designed for creating 2D and 3D games with ease. It provides a robust framework for game development, including rendering, physics, input handling, and more."
+license = "MPL-2.0"
+
+[dependencies]
+eframe = "0.38.1"
+egui = "0.38.1"
+mlua = { version = "0.12.3", features = ["luajit", "vendored"] }
+oxi-jolt = "2.0.1"
+wgpu = "31.0.1"
+
+[package.metadata.bundle]
+name = "Actinium"
+identifier = "top.actinium.Actinium"
+
+[package.metadata.bundle.osx]
+minimum_system_version = "11.0"
+
+[package.metadata.deb]
+maintainer = "Actinium Studios"
+copyright = "2026, Actinium Studios"
+depends = "$auto"
+section = "utils"
+priority = "optional"
+assets = [
+    ["target/release/Actinium", "usr/bin/Actinium", "755"],
+]
+
+[package.metadata.generate-rpm]
+assets = [
+    { source = "target/release/Actinium", dest = "/usr/bin/Actinium", mode = "755" }
+]

@@ -46,3 +46,8 @@ tags
 
 # Flatpak stuff
 .flatpak-builder
+
+
+# Added by cargo
+
+/target

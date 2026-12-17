@@ -1,0 +1,35 @@
+
+app-id: top.actinium.Actinium
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+
+command: Actinium
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/Actinium/cargo
+    CARGO_NET_OFFLINE: 'true'
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  - --share=network
+
+modules:
+  - name: Actinium
+    buildsystem: simple
+    build-commands:
+      - cargo build --offline --release
+      - install -Dm755 target/release/Actinium /app/bin/Actinium
+
+    sources:
+      - type: dir
+        path: .
+      - cargo-sources.json
