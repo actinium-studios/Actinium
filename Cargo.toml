@@ -8,9 +8,15 @@ license = "MPL-2.0"
 [dependencies]
 eframe = "0.38.1"
 egui = "0.38.1"
-mlua = { version = "0.12.3", features = ["luajit", "vendored"] }
 oxi-jolt = "2.0.1"
 wgpu = "31.0.1"
+
+# LuaJIT's bundled MSVC build does not provide a Windows ARM64 library.
+[target.'cfg(not(all(target_os = "windows", target_arch = "aarch64")))'.dependencies]
+mlua = { version = "0.12.3", features = ["luajit", "vendored"] }
+
+[target.'cfg(all(target_os = "windows", target_arch = "aarch64"))'.dependencies]
+mlua = { version = "0.12.3", features = ["lua51", "vendored"] }
 
 [package.metadata.bundle]
 name = "Actinium"

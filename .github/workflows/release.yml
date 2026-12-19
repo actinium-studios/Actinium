@@ -242,10 +242,9 @@ jobs:
     strategy:
       matrix:
         include:
+          # oxi-jolt does not support aarch64-unknown-linux-musl.
           - arch: x86_64
             runner: ubuntu-24.04
-          - arch: aarch64
-            runner: ubuntu-24.04-arm
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
