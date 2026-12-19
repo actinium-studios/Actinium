@@ -6,11 +6,17 @@
 !ifndef VERSION
   !error "VERSION was not supplied; run package/windows/build.ps1."
 !endif
+!ifndef BINARY_PATH
+  !define BINARY_PATH "target/x86_64-pc-windows-gnu/release/Actinium.exe"
+!endif
+!ifndef OUTPUT_PATH
+  !define OUTPUT_PATH "dist/Actinium-Setup.exe"
+!endif
 !define APPID "top.actinium.Actinium"
 !define PUBLISHER "Actinium Studio"
 
 Name "${APPNAME}"
-OutFile "dist/Actinium-Setup.exe"
+OutFile "${OUTPUT_PATH}"
 InstallDir "$PROGRAMFILES64\Actinium"
 InstallDirRegKey HKLM "Software\Microsoft\Windows\CurrentVersion\Uninstall\${APPID}" "InstallLocation"
 
@@ -40,7 +46,7 @@ Section "Actinium" MainSection
 
     SetOutPath "$INSTDIR"
 
-    File "target/x86_64-pc-windows-gnu/release/Actinium.exe"
+    File "${BINARY_PATH}"
     File "LICENSE"
 
     CreateDirectory "$SMPROGRAMS\Actinium"

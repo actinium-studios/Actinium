@@ -25,9 +25,9 @@ Actinium is a game engine written in Rust and designed for building 2D and 3D ga
 
 ## Minimum supported platforms
 
-- Windows 10 version 21H2 (build 19044) or newer. Actinium checks this at startup.
+- Windows 10 version 21H2 (build 19044) or newer on x64; Windows ARM64 builds require Windows 11. Both architectures have NSIS installer and portable ZIP releases.
 - macOS Big Sur (11.0) or newer.
-- Native Linux packages require glibc 2.39 or newer. Flatpak uses its configured runtime.
+- Native Linux packages require glibc 2.39 or newer. x86_64 and ARM64 (aarch64) packages are provided for glibc and Alpine Linux 3.23 (musl 1.2.5); musl builds dynamically link to the host's graphical and audio libraries. Flatpak uses its configured runtime.
 
 ---
 
@@ -65,6 +65,25 @@ cargo run --bin Actinium
 cargo check
 cargo test
 ```
+
+poetry -C /tmp/flatpak-builder-tools/cargo run \
+  python3 /tmp/flatpak-builder-tools/cargo/flatpak-cargo-generator.py \
+  "$PWD/Cargo.lock" -o "$PWD/cargo-sources.json"### Regenerate Flatpak Cargo sources
+
+When `Cargo.lock` changes, regenerate `cargo-sources.json` with the
+[flatpak-cargo-generator](https://github.com/flatpak/flatpak-builder-tools/tree/master/cargo).
+From the Actinium repository root, with Python 3.9+ and Poetry 2 installed:
+
+```bash
+git clone https://github.com/flatpak/flatpak-builder-tools.git /tmp/flatpak-builder-tools
+poetry -C /tmp/flatpak-builder-tools/cargo install
+poetry -C /tmp/flatpak-builder-tools/cargo run \
+  python3 /tmp/flatpak-builder-tools/cargo/flatpak-cargo-generator.py \
+  "$PWD/Cargo.lock" -o "$PWD/cargo-sources.json"
+```
+
+Commit the regenerated `cargo-sources.json` alongside the `Cargo.lock` change;
+the Flatpak manifest consumes it to build with Cargo networking disabled.
 
 ---
 

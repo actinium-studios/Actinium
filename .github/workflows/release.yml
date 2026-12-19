@@ -19,9 +19,16 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "Detected version: $VERSION"
 
-  windows-msi:
+  windows-installer:
     needs: get-version
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     env:
       CXXFLAGS: /wd4865
     steps:
@@ -29,30 +36,30 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
 
-      - name: Install WiX Toolset
-        run: choco install wixtoolset -y
-
-      - name: Install cargo-wix
-        run: cargo install cargo-wix
+      - name: Install NSIS
+        run: choco install nsis -y
 
       - name: Build release
         run: cargo build --release
 
-      - name: Init wix (first run only — safe to re-run with --force)
-        run: cargo wix init --force
-        continue-on-error: true
-
-      - name: Build MSI
-        run: cargo wix --no-build
+      - name: Build NSIS installer
+        run: .\package\windows\build.ps1 -BinaryPath "target/release/Actinium.exe" -OutputPath "dist/Actinium-Setup-${{ matrix.arch }}.exe"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-msi
-          path: target/wix/*.msi
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-installer-${{ matrix.arch }}
+          path: dist/Actinium-Setup-${{ matrix.arch }}.exe
 
   windows-portable:
     needs: get-version
-    runs-on: windows-latest
+    strategy:
+      matrix:
+        include:
+          - arch: x64
+            runner: windows-latest
+          - arch: arm64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
     env:
       CXXFLAGS: /wd4865
     steps:
@@ -68,12 +75,12 @@ jobs:
           mkdir portable
           copy target\release\${{ env.APP_NAME }}.exe portable\
           if (Test-Path assets) { Copy-Item -Recurse assets portable\assets }
-          Compress-Archive -Path portable\* -DestinationPath ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable.zip
+          Compress-Archive -Path portable\* -DestinationPath ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable-${{ matrix.arch }}.zip
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable
-          path: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable.zip
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable-${{ matrix.arch }}
+          path: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-windows-portable-${{ matrix.arch }}.zip
 
   macos-app:
     needs: get-version
@@ -147,7 +154,14 @@ jobs:
 
   linux-tarball:
     needs: get-version
-    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -197,19 +211,19 @@ jobs:
           mkdir -p package/${{ env.APP_NAME }}
           cp target/release/${{ env.APP_NAME }} package/${{ env.APP_NAME }}/
           if [ -d assets ]; then cp -r assets package/${{ env.APP_NAME }}/; fi
-          tar -czf ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux.tar.gz -C package ${{ env.APP_NAME }}
+          tar -czf ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux-${{ matrix.arch }}.tar.gz -C package ${{ env.APP_NAME }}
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux
-          path: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux.tar.gz
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux-${{ matrix.arch }}
+          path: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux-${{ matrix.arch }}.tar.gz
 
       - name: Build .deb
         run: cargo deb
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-deb
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-deb-${{ matrix.arch }}
           path: target/debian/*.deb
 
       - name: Strip binary for rpm (cargo-generate-rpm requires this)
@@ -220,16 +234,69 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-rpm
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-rpm-${{ matrix.arch }}
           path: target/generate-rpm/*.rpm
+
+  linux-musl:
+    needs: get-version
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build musl release package
+        run: |
+          docker run --rm \
+            --env APP_NAME \
+            --volume "$GITHUB_WORKSPACE:/workspace" \
+            --workdir /workspace \
+            alpine:3.23 sh -ec '
+              apk add --no-cache \
+                alsa-lib-dev \
+                build-base \
+                cmake \
+                curl \
+                eudev-dev \
+                git \
+                libxcursor-dev \
+                libxi-dev \
+                libxinerama-dev \
+                libxkbcommon-dev \
+                libx11-dev \
+                libxrandr-dev \
+                linux-headers \
+                mesa-dev \
+                pkgconf \
+                python3 \
+                wayland-dev
+              curl -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain stable
+              . "$HOME/.cargo/env"
+              cargo build --release
+              mkdir -p "package/$APP_NAME"
+              cp "target/release/$APP_NAME" "package/$APP_NAME/"
+              if [ -d assets ]; then cp -r assets "package/$APP_NAME/"; fi
+              tar -czf "$APP_NAME-${{ needs.get-version.outputs.version }}-linux-musl-${{ matrix.arch }}.tar.gz" -C package "$APP_NAME"
+            '
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux-musl-${{ matrix.arch }}
+          path: ${{ env.APP_NAME }}-${{ needs.get-version.outputs.version }}-linux-musl-${{ matrix.arch }}.tar.gz
 
   release:
     needs:
       - get-version
-      - windows-msi
+      - windows-installer
       - windows-portable
       - macos-app
       - linux-tarball
+      - linux-musl
     runs-on: ubuntu-latest
     permissions:
       contents: write
