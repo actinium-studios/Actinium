@@ -25,9 +25,9 @@ Actinium is a game engine written in Rust and designed for building 2D and 3D ga
 
 ## Minimum supported platforms
 
-- Windows 10 version 21H2 (build 19044) or newer on x64; Windows ARM64 builds require Windows 11. Both architectures have NSIS installer and portable ZIP releases.
+- Windows 10 version 21H2 (build 19044) or newer on x64. Windows ARM64 releases are not currently provided.
 - macOS Big Sur (11.0) or newer.
-- Native Linux packages require glibc 2.39 or newer. x86_64 and ARM64 (aarch64) packages are provided for glibc and Alpine Linux 3.23 (musl 1.2.5); musl builds dynamically link to the host's graphical and audio libraries. Flatpak uses its configured runtime.
+- Native Linux packages require glibc 2.39 or newer. x86_64 and ARM64 (aarch64) glibc packages are provided. musl packages are not currently available. Flatpak uses its configured runtime.
 
 ---
 
